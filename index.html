@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>환기 시뮬레이터</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{--bg:#f4f5f7;--panel:#fff;--line:#e3e6ea;--ink:#1d2228;--sub:#6b7480;--acc:#2f6fdf;--accs:#e8f0fd}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;overflow:hidden;font-size:14px;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+header{height:56px;flex:none;display:flex;align-items:center;gap:14px;padding:0 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{font-size:15px;font-weight:700;white-space:nowrap}
+.tools{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+.tools::-webkit-scrollbar{display:none}
+.tool{white-space:nowrap;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 9px;border-radius:9px;font-size:11px;color:var(--sub);min-width:50px}
+.tool svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tool:hover{background:var(--bg)}
+.tool.on{background:var(--accs);color:var(--acc)}
+.spacer{flex:1}
+.hbtn{padding:7px 11px;border-radius:8px;color:var(--sub);font-size:13px;white-space:nowrap}
+.hbtn:hover{background:var(--bg);color:var(--ink)}
+main{flex:1;display:flex;min-height:0}
+#stage{flex:1;position:relative;min-width:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.bar{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px 8px;box-shadow:0 4px 18px rgba(20,30,50,.08);white-space:nowrap}
+#play{width:40px;height:40px;border-radius:11px;background:var(--acc);color:#fff;display:grid;place-items:center}
+#play svg{width:18px;height:18px;fill:#fff}
+#clock{font-variant-numeric:tabular-nums;font-weight:600;min-width:62px;text-align:center}
+.seg{display:flex;background:var(--bg);border-radius:9px;padding:2px}
+.seg button{padding:6px 9px;border-radius:7px;font-size:12px;color:var(--sub)}
+.seg button.on{background:var(--panel);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+#rewind{padding:8px 10px;border-radius:9px;color:var(--sub);font-size:12px}
+#rewind:hover{background:var(--bg)}
+aside{width:310px;flex:none;background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;overflow-y:auto}
+.list{padding:10px 8px 6px;border-bottom:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:9px;width:100%;padding:9px 10px;border-radius:9px;text-align:left}
+.row:hover{background:var(--bg)}
+.row.on{background:var(--accs)}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.row .nm{flex:1;font-weight:600}
+.row .val{color:var(--sub);font-variant-numeric:tabular-nums;font-size:13px}
+.detail{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:12px}
+.field{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.field>span{color:var(--sub)}
+.step{display:flex;align-items:center;background:var(--bg);border-radius:9px}
+.step button{width:32px;height:32px;font-size:17px;color:var(--sub);border-radius:9px}
+.step button:hover{color:var(--ink);background:#e8ebef}
+.step b{min-width:74px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+.sw{width:44px;height:26px;border-radius:13px;background:#d5dae0;position:relative;transition:.15s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.15s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.sw.on{background:var(--acc)}
+.sw.on::after{left:21px}
+.compass{display:grid;grid-template-columns:repeat(3,34px);gap:3px}
+.compass button{height:34px;border-radius:8px;background:var(--bg);color:var(--sub);font-size:16px}
+.compass button.on{background:var(--acc);color:#fff}
+.compass i{display:block}
+.big{display:flex;align-items:baseline;gap:6px}
+.big b{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.big span{color:var(--sub)}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kv div{background:var(--bg);border-radius:9px;padding:9px 11px}
+.kv small{display:block;color:var(--sub);font-size:11px;margin-bottom:2px}
+.kv b{font-variant-numeric:tabular-nums;font-size:15px}
+.graph{padding:12px 14px 16px}
+.graph h3{font-size:12px;color:var(--sub);font-weight:600;margin-bottom:6px}
+#gr{width:100%;height:150px;display:block}
+.legend{position:absolute;top:12px;left:12px;background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:11px;color:var(--sub);pointer-events:none}
+.legend .lb{width:150px;height:8px;border-radius:4px;margin:5px 0 3px}
+.legend .ln{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
+@media (max-width:820px){
+  main{flex-direction:column}
+  #stage{flex:none;height:62vh}
+  aside{width:100%;border-left:0;border-top:1px solid var(--line);flex:1}
+  header h1{display:none}
+  .bar{gap:6px;bottom:8px}
+  .seg button{padding:6px 6px}
+  .hbtn{padding:7px 6px}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>환기 시뮬레이터</h1>
+  <div class="tools" id="tools"></div>
+  <div class="spacer"></div>
+  <button class="hbtn" id="undo">되돌리기</button>
+  <button class="hbtn" id="ex">예시</button>
+  <button class="hbtn" id="clr">비우기</button>
+</header>
+<main>
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div class="legend" id="legend"></div>
+    <div class="bar">
+      <button id="play" title="시작 (Space)"></button>
+      <div id="clock">0:00</div>
+      <div class="seg" id="speed"></div>
+      <div class="seg" id="view"></div>
+      <button id="rewind">처음부터</button>
+    </div>
+  </div>
+  <aside>
+    <div class="list" id="list"></div>
+    <div class="detail" id="detail"></div>
+    <div class="graph"><h3>CO₂ (ppm)</h3><canvas id="gr"></canvas></div>
+  </aside>
+</main>
+<script>
+'use strict';
+/* ───────── 격자 ───────── */
+const NX=150, NY=100, H=0.2, N=NX*NY;          // 30 m × 20 m, 칸 0.2 m
+const NU=(NX+1)*NY, NV=NX*(NY+1);
+const AIR=0, WALL=1, WIN=2, DOOR=3;
+const UI=(i,j)=>i+j*(NX+1), VI=(i,j)=>i+j*NX;
+const KEY='vent-sim/v1';
+
+const S={windSpeed:2, windDir:2, tOut:0, cOut:420, cIn:1500, tIn:22, heat:true, ceil:2.5, fanQ:200};
+const DIRS=[[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]];
+const ARROWS=['↑','↗','→','↘','↓','↙','←','↖'];
+const FANQ=[50,100,200,400,800,1600];
+
+// 구조
+let type=new Uint8Array(N), open=new Uint8Array(N), fanDir=new Int8Array(N).fill(-1), fanOn=new Uint8Array(N), person=new Uint8Array(N);
+// 파생
+const solid=new Uint8Array(N), region=new Int16Array(N);
+const openU=new Uint8Array(NU), openV=new Uint8Array(NV);
+const frcU=new Uint8Array(NU), frcV=new Uint8Array(NV); // 16=바깥, 1/2/4/8=왼/오/위/아래 가장자리 띠
+const hopU=new Float32Array(NU), hopV=new Float32Array(NV); // 문·창 면: 열린 높이(m)
+const grp=new Int32Array(N), fanBlock=new Uint8Array(N);
+const nL=new Int32Array(N), nR=new Int32Array(N), nUp=new Int32Array(N), nDn=new Int32Array(N);
+const fL=new Int32Array(N), fR=new Int32Array(N), fUp=new Int32Array(N), fDn=new Int32Array(N);
+const bU=new Float32Array(NU).fill(1), bV=new Float32Array(NV).fill(1); // 면 저항 계수(1=저항 없음)
+let red=new Int32Array(0), black=new Int32Array(0), fluidCells=new Int32Array(0), roomCells=new Int32Array(0), outCells=new Int32Array(0), edgeCells;
+let rooms=[], openings=[], fans=[], people=[], nGrp=0;
+const hopOf=k=>k<0?0:type[k]===WIN?1.2:type[k]===DOOR?2.0:0;
+const wallFan=k=>k>=0&&type[k]===WALL&&fanDir[k]>=0;
+const faceHop=(a,b)=>wallFan(a)||wallFan(b)?-FANH:Math.max(hopOf(a),hopOf(b));
+const FANH=0.25; // 벽 환풍기 구멍의 등가 높이(m)
+// 장
+let u=new Float32Array(NU), v=new Float32Array(NV), u0=new Float32Array(NU), v0=new Float32Array(NV);
+const p=new Float32Array(N+1), dv=new Float32Array(N);
+let C=new Float32Array(N), T=new Float32Array(N), C0=new Float32Array(N), T0=new Float32Array(N);
+let simT=0, running=false, speed=60, view='co2';
+let hist={dt:2, next:0, t:[], s:{}};
+
+{ const e=[]; for(let i=0;i<NX;i++){e.push(i, i+(NY-1)*NX)} for(let j=1;j<NY-1;j++){e.push(j*NX, j*NX+NX-1)} edgeCells=Int32Array.from(e); }
+
+function isSolid(k){
+  const t=type[k];
+  if(fanDir[k]>=0 && t===WALL) return fanOn[k]&&!fanBlock[k]?0:1;
+  if(t===WALL) return 1;
+  if((t===WIN||t===DOOR) && !open[k]) return 1;
+  return 0;
+}
+
+function rebuild(depth=0){
+  for(let k=0;k<N;k++) solid[k]=isSolid(k);
+  // 영역 나누기 (문·창·벽은 경계)
+  region.fill(-1);
+  const q=new Int32Array(N); let lab=0; rooms=[];
+  const comps=[];
+  for(let s=0;s<N;s++){
+    if(type[s]!==AIR || region[s]!==-1) continue;
+    lab++; let h=0,t=0; q[t++]=s; region[s]=lab; let edge=false; const cells=[];
+    while(h<t){ const k=q[h++]; cells.push(k); const i=k%NX, j=(k/NX)|0;
+      if(i===0||j===0||i===NX-1||j===NY-1) edge=true;
+      if(i>0) tryAdd(k-1); if(i<NX-1) tryAdd(k+1); if(j>0) tryAdd(k-NX); if(j<NY-1) tryAdd(k+NX);
+    }
+    function tryAdd(n){ if(type[n]===AIR && region[n]===-1){region[n]=lab; q[t++]=n;} }
+    comps.push({lab,edge,cells});
+  }
+  let rid=0;
+  for(const c of comps){
+    if(c.edge){ for(const k of c.cells) region[k]=0; continue; }
+    rid++; let sx=0,sy=0; for(const k of c.cells){ region[k]=rid; sx+=k%NX; sy+=(k/NX)|0; }
+    rooms.push({id:rid, n:c.cells.length, cx:sx/c.cells.length+.5, cy:sy/c.cells.length+.5, co2:0, tem:0, ach:0, people:0});
+  }
+  // 칸 목록
+  const fl=[], rd=[], bk=[], rc=[], oc=[];
+  for(let k=0;k<N;k++){ if(solid[k]) continue; fl.push(k); const i=k%NX,j=(k/NX)|0; ((i+j)&1?bk:rd).push(k);
+    if(region[k]>0) rc.push(k); else if(region[k]===0) oc.push(k); }
+  fluidCells=Int32Array.from(fl); red=Int32Array.from(rd); black=Int32Array.from(bk); roomCells=Int32Array.from(rc); outCells=Int32Array.from(oc);
+  // 면
+  const isOut=k=>region[k]===0;
+  const band=(i,j)=>16|(i<4?1:0)|(i>NX-5?2:0)|(j<4?4:0)|(j>NY-5?8:0);
+  for(let j=0;j<NY;j++) for(let i=0;i<=NX;i++){
+    const f=UI(i,j), a=i>0?j*NX+i-1:-1, b=i<NX?j*NX+i:-1;
+    const ok=(a<0||!solid[a])&&(b<0||!solid[b]);
+    openU[f]=ok?1:0; frcU[f]=0; hopU[f]=0;
+    if(!ok){u[f]=0;continue;}
+    const ao=a<0||isOut(a), bo=b<0||isOut(b);
+    if(ao&&bo){ const c=a<0?b:a; frcU[f]=band(c%NX,(c/NX)|0); }
+    hopU[f]=faceHop(a,b);
+  }
+  for(let j=0;j<=NY;j++) for(let i=0;i<NX;i++){
+    const f=VI(i,j), a=j>0?(j-1)*NX+i:-1, b=j<NY?j*NX+i:-1;
+    const ok=(a<0||!solid[a])&&(b<0||!solid[b]);
+    openV[f]=ok?1:0; frcV[f]=0; hopV[f]=0;
+    if(!ok){v[f]=0;continue;}
+    const ao=a<0||isOut(a), bo=b<0||isOut(b);
+    if(ao&&bo){ const c=a<0?b:a; frcV[f]=band(c%NX,(c/NX)|0); }
+    hopV[f]=faceHop(a,b);
+  }
+  // 문·창 묶음 번호
+  grp.fill(-1); let g=0;
+  for(let s0=0;s0<N;s0++){ const t=type[s0]; if(grp[s0]>=0||!(t===WIN||t===DOOR||(t===WALL&&fanDir[s0]>=0))) continue;
+    const st=[s0]; grp[s0]=g; while(st.length){ const c=st.pop(), i=c%NX, j=(c/NX)|0;
+      for(const n of [i>0?c-1:-1,i<NX-1?c+1:-1,j>0?c-NX:-1,j<NY-1?c+NX:-1]) if(n>=0&&grp[n]<0&&type[n]===t&&(t!==WALL||fanDir[n]>=0)){grp[n]=g;st.push(n)} }
+    g++; }
+  nGrp=g;
+  // 압력 이웃
+  for(let k=0;k<N;k++){
+    nL[k]=nR[k]=nUp[k]=nDn[k]=-1; if(solid[k]) continue;
+    const i=k%NX,j=(k/NX)|0; let c=0; fL[k]=UI(i,j); fR[k]=UI(i+1,j); fUp[k]=VI(i,j); fDn[k]=VI(i,j+1);
+    if(openU[UI(i,j)]){nL[k]=i>0?k-1:N;c++}
+    if(openU[UI(i+1,j)]){nR[k]=i<NX-1?k+1:N;c++}
+    if(openV[VI(i,j)]){nUp[k]=j>0?k-NX:N;c++}
+    if(openV[VI(i,j+1)]){nDn[k]=j<NY-1?k+NX:N;c++}
+  }
+  // 열린 문·창 (온도차 교환)
+  openings=[];
+  for(let k=0;k<N;k++){
+    if(solid[k]||(type[k]!==WIN&&type[k]!==DOOR)) continue;
+    const i=k%NX,j=(k/NX)|0; let a=-1,b=-1;
+    if(i>0&&i<NX-1&&region[k-1]>=0&&region[k+1]>=0){a=k-1;b=k+1}
+    else if(j>0&&j<NY-1&&region[k-NX]>=0&&region[k+NX]>=0){a=k-NX;b=k+NX}
+    if(a<0||region[a]===region[b]) continue;
+    openings.push({k,a,b,hop:type[k]===WIN?1.2:2.0,q:0});
+  }
+  // 벽 환풍기: 반대쪽으로 돌아올 길이 없으면 바람을 못 만든다
+  const gReg=Array.from({length:nGrp},()=>new Set()), gFan=new Uint8Array(nGrp);
+  for(let k=0;k<N;k++){ const g0=grp[k]; if(g0<0) continue; const wf=type[k]===WALL; if(wf&&!fanOn[k]) continue; if(!wf&&solid[k]) continue; if(wf) gFan[g0]=1; const i=k%NX,j=(k/NX)|0;
+    for(const n of [i>0?k-1:-1,i<NX-1?k+1:-1,j>0?k-NX:-1,j<NY-1?k+NX:-1]) if(n>=0&&region[n]>=0) gReg[g0].add(region[n]); }
+  const blocked=new Uint8Array(nGrp);
+  for(let g0=0;g0<nGrp;g0++){ if(!gFan[g0]||gReg[g0].size<2) continue;
+    const par=new Map(), fd=x=>{ while(par.has(x)&&par.get(x)!==x) x=par.get(x); return x; }, un=(a,b)=>{ a=fd(a); b=fd(b); if(a!==b) par.set(a,b); };
+    for(let g1=0;g1<nGrp;g1++){ if(g1===g0) continue; const L=[...gReg[g1]]; for(const r of L) if(!par.has(r)) par.set(r,r); for(let m=1;m<L.length;m++) un(L[0],L[m]); }
+    const L=[...gReg[g0]]; for(const r of L) if(!par.has(r)) par.set(r,r);
+    if(L.some(r=>fd(r)!==fd(L[0]))) blocked[g0]=1; }
+  let chg=false;
+  for(let k=0;k<N;k++){ const b=(type[k]===WALL&&fanDir[k]>=0&&grp[k]>=0&&blocked[grp[k]])?1:0; if(b!==fanBlock[k]){fanBlock[k]=b;chg=true} }
+  if(chg&&depth<2) return rebuild(depth+1);
+  fans=[]; people=[];
+  for(let k=0;k<N;k++){ if(fanDir[k]>=0&&fanOn[k]&&!solid[k]) fans.push(k); if(person[k]) people.push(k); }
+  for(const k of people){ const r=region[k]; if(r>0) rooms[r-1].people++; }
+}
+
+/* ───────── 시뮬레이션 ───────── */
+function sampleU(x,y){
+  let gx=x, gy=y-.5; if(gx<0)gx=0; else if(gx>NX)gx=NX; if(gy<0)gy=0; else if(gy>NY-1)gy=NY-1;
+  let i=gx|0, j=gy|0; if(i>NX-1)i=NX-1; if(j>NY-2)j=NY-2; const fx=gx-i, fy=gy-j, f=UI(i,j);
+  return (u[f]*(1-fx)+u[f+1]*fx)*(1-fy)+(u[f+NX+1]*(1-fx)+u[f+NX+2]*fx)*fy;
+}
+function sampleV(x,y){
+  let gx=x-.5, gy=y; if(gx<0)gx=0; else if(gx>NX-1)gx=NX-1; if(gy<0)gy=0; else if(gy>NY)gy=NY;
+  let i=gx|0, j=gy|0; if(i>NX-2)i=NX-2; if(j>NY-1)j=NY-1; const fx=gx-i, fy=gy-j, f=VI(i,j);
+  return (v[f]*(1-fx)+v[f+1]*fx)*(1-fy)+(v[f+NX]*(1-fx)+v[f+NX+1]*fx)*fy;
+}
+function sampleS(s,x,y,fb){
+  let gx=x-.5, gy=y-.5; if(gx<0)gx=0; else if(gx>NX-1)gx=NX-1; if(gy<0)gy=0; else if(gy>NY-1)gy=NY-1;
+  let i=gx|0, j=gy|0; if(i>NX-2)i=NX-2; if(j>NY-2)j=NY-2; const fx=gx-i, fy=gy-j, k=j*NX+i;
+  let w, sw=0, sv=0;
+  if(!solid[k]){w=(1-fx)*(1-fy);sw+=w;sv+=w*s[k]}
+  if(!solid[k+1]){w=fx*(1-fy);sw+=w;sv+=w*s[k+1]}
+  if(!solid[k+NX]){w=(1-fx)*fy;sw+=w;sv+=w*s[k+NX]}
+  if(!solid[k+NX+1]){w=fx*fy;sw+=w;sv+=w*s[k+NX+1]}
+  return sw>1e-6?sv/sw:fb;
+}
+const cellU=k=>{const i=k%NX,j=(k/NX)|0;return (u[UI(i,j)]+u[UI(i+1,j)])*.5};
+const cellV=k=>{const i=k%NX,j=(k/NX)|0;return (v[VI(i,j)]+v[VI(i,j+1)])*.5};
+
+function project(iters){
+  for(const k of fluidCells){ dv[k]=(u[fR[k]]-u[fL[k]]+v[fDn[k]]-v[fUp[k]])/H; }
+  const h2=H*H, w=1.8; p[N]=0;
+  for(let it=0;it<iters;it++){
+    for(let pass=0;pass<2;pass++){
+      const L=pass?black:red;
+      for(let m=0;m<L.length;m++){ const k=L[m];
+        let s=0,ws=0,a,b;
+        if((a=nL[k])>=0){b=bU[fL[k]];s+=b*p[a];ws+=b}
+        if((a=nR[k])>=0){b=bU[fR[k]];s+=b*p[a];ws+=b}
+        if((a=nUp[k])>=0){b=bV[fUp[k]];s+=b*p[a];ws+=b}
+        if((a=nDn[k])>=0){b=bV[fDn[k]];s+=b*p[a];ws+=b}
+        if(ws>0) p[k]+=w*((s-dv[k]*h2)/ws-p[k]);
+      }
+    }
+  }
+  for(let j=0;j<NY;j++) for(let i=0;i<=NX;i++){ const f=UI(i,j); if(!openU[f]) continue;
+    const pl=i>0?p[j*NX+i-1]:0, pr=i<NX?p[j*NX+i]:0; u[f]-=bU[f]*(pr-pl)/H; }
+  for(let j=0;j<=NY;j++) for(let i=0;i<NX;i++){ const f=VI(i,j); if(!openV[f]) continue;
+    const pu=j>0?p[(j-1)*NX+i]:0, pd=j<NY?p[j*NX+i]:0; v[f]-=bV[f]*(pd-pu)/H; }
+}
+function step(dt){
+  if(!(dt>0)) return;
+  // 1. 속도 이류
+  for(let j=0;j<NY;j++) for(let i=0;i<=NX;i++){ const f=UI(i,j); if(!openU[f]){u0[f]=0;continue}
+    const x=i,y=j+.5; u0[f]=sampleU(x-dt*u[f]/H, y-dt*sampleV(x,y)/H); }
+  for(let j=0;j<=NY;j++) for(let i=0;i<NX;i++){ const f=VI(i,j); if(!openV[f]){v0[f]=0;continue}
+    const x=i+.5,y=j; v0[f]=sampleV(x-dt*sampleU(x,y)/H, y-dt*v[f]/H); }
+  [u,u0]=[u0,u]; [v,v0]=[v0,v]; const uPrev=u0, vPrev=v0;
+  // 2. 힘: 바깥 바람, 창 저항, 환풍기
+  const d=DIRS[S.windDir], nrm=Math.hypot(d[0],d[1]), wu=S.windSpeed*d[0]/nrm, wv=S.windSpeed*d[1]/nrm;
+  const kd=Math.exp(-0.03*dt), ce=S.ceil;
+  const up=(d[0]>0?1:0)|(d[0]<0?2:0)|(d[1]>0?4:0)|(d[1]<0?8:0), kb=1-Math.exp(-3*dt);
+  for(let f=0;f<NU;f++){ if(!openU[f]) continue; const r=frcU[f];
+    if(r&(up|12)) u[f]+=(wu-u[f])*kb; else if(!r) u[f]*=kd;
+    const hu=hopU[f]; if(hu>0){ const q=ce/Math.min(hu,ce), kk=q*q/(1.44*H); bU[f]=1/(1+kk*Math.abs(uPrev[f])*dt); } else bU[f]=1; }
+  for(let f=0;f<NV;f++){ if(!openV[f]) continue; const r=frcV[f];
+    if(r&(up|3)) v[f]+=(wv-v[f])*kb; else if(!r) v[f]*=kd;
+    const hv=hopV[f]; if(hv>0){ const q=ce/Math.min(hv,ce), kk=q*q/(1.44*H); bV[f]=1/(1+kk*Math.abs(vPrev[f])*dt); } else bV[f]=1; }
+  const fs=S.fanQ/3600/(H*S.ceil), kf=Math.min(1,8*dt);
+  const fq=ce/Math.min(FANH,ce), fk=fq*fq/(1.44*H);
+  for(const k of fans){ const i=k%NX,j=(k/NX)|0, dd=fanDir[k], inWall=type[k]===WALL;
+    const t=(dd===0||dd===1)?fs:-fs, F=fk*t*Math.abs(t);
+    if(dd===0||dd===2){ for(const f of [UI(i,j),UI(i+1,j)]) if(openU[f]){ if(inWall){u[f]+=F*dt; bU[f]=1/(1+fk*Math.abs(uPrev[f])*dt)} else u[f]+=(t-u[f])*kf; } }
+    else { for(const f of [VI(i,j),VI(i,j+1)]) if(openV[f]){ if(inWall){v[f]+=F*dt; bV[f]=1/(1+fk*Math.abs(vPrev[f])*dt)} else v[f]+=(t-v[f])*kf; } } }
+  for(let f=0;f<NU;f++) if(bU[f]!==1) u[f]*=bU[f];
+  for(let f=0;f<NV;f++) if(bV[f]!==1) v[f]*=bV[f];
+  // 3. 비압축
+  project(14);
+  // 4. 농도·온도 이류
+  for(const k of fluidCells){ const x=(k%NX)+.5-dt*cellU(k)/H, y=((k/NX)|0)+.5-dt*cellV(k)/H;
+    C0[k]=sampleS(C,x,y,C[k]); T0[k]=sampleS(T,x,y,T[k]); }
+  // 5. 확산 (실내 난류 확산 0.02 m²/s)
+  const cf=0.02*dt/(H*H), cs=cf*0.05;   // 문·창·환풍기 칸을 건너는 확산은 약하게
+  for(const k of fluidCells){ let sc=0,st=0,a,w;
+    const c0=C0[k], t0=T0[k], ka=type[k]===AIR;
+    if((a=nL[k])>=0&&a<N){w=ka&&type[a]===AIR?cf:cs;sc+=w*(C0[a]-c0);st+=w*(T0[a]-t0)}
+    if((a=nR[k])>=0&&a<N){w=ka&&type[a]===AIR?cf:cs;sc+=w*(C0[a]-c0);st+=w*(T0[a]-t0)}
+    if((a=nUp[k])>=0&&a<N){w=ka&&type[a]===AIR?cf:cs;sc+=w*(C0[a]-c0);st+=w*(T0[a]-t0)}
+    if((a=nDn[k])>=0&&a<N){w=ka&&type[a]===AIR?cf:cs;sc+=w*(C0[a]-c0);st+=w*(T0[a]-t0)}
+    C[k]=c0+sc; T[k]=t0+st; }
+  // 6. 온도차 환기 (열린 문·창 앞뒤 교환)
+  const Vc=H*H*S.ceil;
+  for(const o of openings){ const dT=T[o.a]-T[o.b], ad=Math.abs(dT);
+    if(ad<0.01){o.q=0;continue}
+    const hop=Math.min(o.hop,S.ceil), q=0.6*(H*hop)/3*Math.sqrt(9.81*hop*ad/(273.15+(T[o.a]+T[o.b])/2));
+    o.q=q; const f=Math.min(0.25,q*dt/Vc);
+    let x=f*(C[o.b]-C[o.a]); C[o.a]+=x; C[o.b]-=x; x=f*dT; T[o.a]-=x; T[o.b]+=x; }
+  // 7. 사람 (CO₂ 0.0052 L/s, 75 W)
+  for(const k of people){ if(solid[k]) continue; const i=k%NX,j=(k/NX)|0; const ns=[];
+    for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const ii=i+di,jj=j+dj; if(ii<0||jj<0||ii>=NX||jj>=NY)continue; const n=jj*NX+ii; if(!solid[n])ns.push(n)}
+    const dc=5.2/Vc*dt/ns.length, dtm=(S.heat?75:75)/(1.2*1005)/Vc*dt/ns.length;
+    for(const n of ns){C[n]+=dc;T[n]+=dtm} }
+  // 8. 바깥 공기, 난방
+  const ro=1-Math.exp(-0.02*dt);
+  for(const k of outCells){ C[k]+=(S.cOut-C[k])*ro; T[k]+=(S.tOut-T[k])*ro; }
+  for(const k of edgeCells){ C[k]=S.cOut; T[k]=S.tOut; }
+  if(S.heat){ const rh=1-Math.exp(-dt/1200); for(const k of roomCells) T[k]+=(S.tIn-T[k])*rh; }
+  simT+=dt;
+}
+
+function resetSim(){
+  simT=0; p.fill(0); bU.fill(1); bV.fill(1);
+  const d=DIRS[S.windDir], nrm=Math.hypot(d[0],d[1]), wu=S.windSpeed*d[0]/nrm, wv=S.windSpeed*d[1]/nrm;
+  for(let f=0;f<NU;f++) u[f]=frcU[f]>0?wu:0;
+  for(let f=0;f<NV;f++) v[f]=frcV[f]>0?wv:0;
+  for(let k=0;k<N;k++){ const r=region[k]; const inside=r>0||(r<0&&!isOutsideAdjOnly(k));
+    C[k]=inside?S.cIn:S.cOut; T[k]=inside?S.tIn:S.tOut; }
+  for(let i=0;i<5;i++) project(40);
+  hist={dt:2,next:0,t:[],s:{}}; for(const r of rooms) r.ach=0;
+  measure(); record();
+}
+function isOutsideAdjOnly(k){ // 문·창 칸: 바깥에만 닿아 있으면 바깥 값
+  const i=k%NX,j=(k/NX)|0; let inR=false;
+  for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){const ii=i+di,jj=j+dj; if(ii<0||jj<0||ii>=NX||jj>=NY)continue; if(region[jj*NX+ii]>0)inR=true}
+  return !inR;
+}
+
+/* ───────── 측정 ───────── */
+function measure(){
+  const sc=new Float64Array(rooms.length+1), st=new Float64Array(rooms.length+1), inflow=new Float64Array(rooms.length+1);
+  for(const k of roomCells){ const r=region[k]; sc[r]+=C[k]; st[r]+=T[k]; }
+  const A=H*S.ceil, net=new Map();
+  const add=(r,gid,fl)=>{ const key=r*100000+gid+50000; net.set(key,(net.get(key)||0)+fl); };
+  for(let j=0;j<NY;j++) for(let i=1;i<NX;i++){ const f=UI(i,j); if(!openU[f]) continue;
+    const a=j*NX+i-1, b=a+1, ra=region[a], rb=region[b]; if(ra===rb) continue; const w=u[f]*A;
+    if(rb>0) add(rb, ra>0?-1-ra: grp[a], w); if(ra>0) add(ra, rb>0?-1-rb: grp[b], -w); }
+  for(let j=1;j<NY;j++) for(let i=0;i<NX;i++){ const f=VI(i,j); if(!openV[f]) continue;
+    const a=(j-1)*NX+i, b=a+NX, ra=region[a], rb=region[b]; if(ra===rb) continue; const w=v[f]*A;
+    if(rb>0) add(rb, rb>0&&ra>0?-1-ra: grp[a], w); if(ra>0) add(ra, rb>0?-1-rb: grp[b], -w); }
+  for(const [key,fl] of net){ if(fl>0) inflow[Math.floor(key/100000)]+=fl; }
+  for(const o of openings){ const ra=region[o.a], rb=region[o.b]; if(ra>0) inflow[ra]+=o.q; if(rb>0) inflow[rb]+=o.q; }
+  for(const r of rooms){ r.co2=sc[r.id]/r.n; r.tem=st[r.id]/r.n;
+    const vol=r.n*H*H*S.ceil, ach=inflow[r.id]*3600/vol; r.ach=simT>0?r.ach*0.9+ach*0.1:ach; }
+}
+function record(){
+  if(simT<hist.next) return;
+  hist.t.push(simT); for(const r of rooms){ (hist.s[r.id]||(hist.s[r.id]=[])); while(hist.s[r.id].length<hist.t.length-1) hist.s[r.id].push(null); hist.s[r.id].push(r.co2); }
+  hist.next=simT+hist.dt;
+  if(hist.t.length>600){ const keep=(a)=>a.filter((_,i)=>i%2===0); hist.t=keep(hist.t); for(const id in hist.s) hist.s[id]=keep(hist.s[id]); hist.dt*=2; }
+}
+
+/* ───────── 색 ───────── */
+function mkLut(lo,hi,stops){
+  const out=new Uint8Array(256*3), hex=h=>[1,3,5].map(o=>parseInt(h.slice(o,o+2),16));
+  const st=stops.map(([v,c])=>[v,hex(c)]);
+  for(let n=0;n<256;n++){ const val=lo+(hi-lo)*n/255; let a=st[0],b=st[st.length-1];
+    for(let m=0;m<st.length-1;m++) if(val>=st[m][0]&&val<=st[m+1][0]){a=st[m];b=st[m+1];break}
+    const t=b[0]===a[0]?0:Math.min(1,Math.max(0,(val-a[0])/(b[0]-a[0])));
+    for(let c=0;c<3;c++) out[n*3+c]=Math.round(a[1][c]+(b[1][c]-a[1][c])*t); }
+  return {lo,hi,out,stops};
+}
+const LUT={
+  co2:mkLut(400,3000,[[400,'#3d7fc4'],[700,'#4fb3a0'],[1000,'#e9cb4c'],[1500,'#ea8a3b'],[2200,'#cf3f32'],[3000,'#7a1f4e']]),
+  temp:mkLut(-10,35,[[-10,'#2f4fa3'],[2,'#5aa6e3'],[14,'#c9e7f2'],[21,'#f6dca8'],[27,'#ee8c40'],[35,'#c23a2c']]),
+  wind:mkLut(0,4,[[0,'#eef2f6'],[0.3,'#bcd6f0'],[1,'#6fa3e3'],[2.5,'#2f63c4'],[4,'#16285f']])
+};
+const UNIT={co2:'ppm',temp:'°C',wind:'m/s'};
+
+/* ───────── 그리기 ───────── */
+const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+const fc=document.createElement('canvas'); fc.width=NX; fc.height=NY; const fctx=fc.getContext('2d'); const img=fctx.createImageData(NX,NY);
+let sc=6, ox=0, oy=0, dpr=1, cw=0, ch=0;
+function fit(){
+  const r=cv.getBoundingClientRect(); dpr=window.devicePixelRatio||1; cw=r.width; ch=r.height;
+  cv.width=Math.round(cw*dpr); cv.height=Math.round(ch*dpr);
+  sc=Math.min((cw-24)/NX,(ch-90)/NY); ox=(cw-NX*sc)/2; oy=Math.max(10,(ch-70-NY*sc)/2);
+}
+new ResizeObserver(()=>{fit();draw()}).observe(document.getElementById('stage'));
+
+const PN=1600, px=new Float32Array(PN), py=new Float32Array(PN), pa=new Float32Array(PN);
+function spawn(n){ for(let t=0;t<20;t++){ const x=Math.random()*NX, y=Math.random()*NY, k=(y|0)*NX+(x|0); if(!solid[k]){px[n]=x;py[n]=y;pa[n]=Math.random()*4+1;return} } pa[n]=0; }
+for(let n=0;n<PN;n++) spawn(n);
+function moveParticles(dt){
+  for(let n=0;n<PN;n++){ const k=(py[n]|0)*NX+(px[n]|0);
+    if(pa[n]<=0||px[n]<0||py[n]<0||px[n]>=NX||py[n]>=NY||solid[k]){spawn(n);continue}
+    px[n]+=dt*sampleU(px[n],py[n])/H; py[n]+=dt*sampleV(px[n],py[n])/H; pa[n]-=dt; }
+}
+
+function draw(){
+  ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,cw,ch);
+  ctx.fillStyle='#e7ebf0'; ctx.fillRect(ox,oy,NX*sc,NY*sc);
+  // 장
+  const L=LUT[view], d=img.data, span=255/(L.hi-L.lo);
+  for(let k=0;k<N;k++){ const o=k*4;
+    if(solid[k]){d[o+3]=0;continue}
+    let val=view==='co2'?C[k]:view==='temp'?T[k]:Math.hypot(cellU(k),cellV(k));
+    let n=((val-L.lo)*span)|0; if(n<0)n=0; else if(n>255)n=255;
+    let r=L.out[n*3],g=L.out[n*3+1],b=L.out[n*3+2];
+    if(region[k]===0){ r=r*.5+124; g=g*.5+126; b=b*.5+128; }
+    d[o]=r;d[o+1]=g;d[o+2]=b;d[o+3]=255; }
+  fctx.putImageData(img,0,0);
+  ctx.imageSmoothingEnabled=true; ctx.drawImage(fc,ox,oy,NX*sc,NY*sc);
+  // 바람 입자
+  ctx.lineWidth=1; ctx.strokeStyle='rgba(25,35,50,.45)'; ctx.beginPath();
+  for(let n=0;n<PN;n++){ if(pa[n]<=0) continue; const x=px[n],y=py[n]; const vx=sampleU(x,y), vy=sampleV(x,y), s=Math.hypot(vx,vy);
+    if(s<0.03) continue; const l=Math.min(14,0.35*s/H*sc)/sc; const X=ox+x*sc, Y=oy+y*sc;
+    ctx.moveTo(X,Y); ctx.lineTo(X-vx/s*l*sc,Y-vy/s*l*sc); }
+  ctx.stroke();
+  // 1 m 격자
+  ctx.strokeStyle='rgba(0,0,0,.05)'; ctx.beginPath();
+  for(let i=0;i<=NX;i+=5){ctx.moveTo(ox+i*sc,oy);ctx.lineTo(ox+i*sc,oy+NY*sc)}
+  for(let j=0;j<=NY;j+=5){ctx.moveTo(ox,oy+j*sc);ctx.lineTo(ox+NX*sc,oy+j*sc)}
+  ctx.stroke();
+  // 구조
+  const COL={1:'#2b2f36',2:'#7cc0ff',3:'#b98552'};
+  for(let j=0;j<NY;j++){ let i=0; while(i<NX){ const k=j*NX+i, t=type[k]; if(t===AIR||(t===WALL&&fanDir[k]>=0)){i++;continue}
+      const o=open[k]; let e=i+1; while(e<NX&&type[j*NX+e]===t&&open[j*NX+e]===o&&!(t===WALL&&fanDir[j*NX+e]>=0)) e++;
+      const X=ox+i*sc, Y=oy+j*sc, W=(e-i)*sc;
+      if(t===WALL||!o){ ctx.fillStyle=COL[t]; ctx.fillRect(X,Y,W+.5,sc+.5); }
+      else { ctx.fillStyle=t===WIN?'rgba(124,192,255,.28)':'rgba(185,133,82,.25)'; ctx.fillRect(X,Y,W,sc); }
+      i=e; } }
+  // 열린 문·창 테두리
+  ctx.lineWidth=1.5;
+  for(let k=0;k<N;k++){ const t=type[k]; if((t!==WIN&&t!==DOOR)||!open[k]) continue; const i=k%NX,j=(k/NX)|0;
+    ctx.strokeStyle=t===WIN?'#3d97f0':'#9a6631';
+    const hz=(i>0&&type[k-1]===t)||(i<NX-1&&type[k+1]===t)||((j>0&&type[k-NX]===WALL)||(j<NY-1&&type[k+NX]===WALL))&&!((i>0&&type[k-1]===WALL));
+    ctx.beginPath();
+    if(hz){ ctx.moveTo(ox+i*sc,oy+j*sc+.75);ctx.lineTo(ox+(i+1)*sc,oy+j*sc+.75);ctx.moveTo(ox+i*sc,oy+(j+1)*sc-.75);ctx.lineTo(ox+(i+1)*sc,oy+(j+1)*sc-.75); }
+    else { ctx.moveTo(ox+i*sc+.75,oy+j*sc);ctx.lineTo(ox+i*sc+.75,oy+(j+1)*sc);ctx.moveTo(ox+(i+1)*sc-.75,oy+j*sc);ctx.lineTo(ox+(i+1)*sc-.75,oy+(j+1)*sc); }
+    ctx.stroke(); }
+  // 선택한 방 테두리
+  if(typeof sel==='number'){ ctx.strokeStyle='#2f6fdf'; ctx.lineWidth=2.5; ctx.beginPath();
+    for(const k of roomCells){ if(region[k]!==sel) continue; const i=k%NX,j=(k/NX)|0,X=ox+i*sc,Y=oy+j*sc;
+      if(i===0||region[k-1]!==sel){ctx.moveTo(X,Y);ctx.lineTo(X,Y+sc)} if(i===NX-1||region[k+1]!==sel){ctx.moveTo(X+sc,Y);ctx.lineTo(X+sc,Y+sc)}
+      if(j===0||region[k-NX]!==sel){ctx.moveTo(X,Y);ctx.lineTo(X+sc,Y)} if(j===NY-1||region[k+NX]!==sel){ctx.moveTo(X,Y+sc);ctx.lineTo(X+sc,Y+sc)} }
+    ctx.stroke(); }
+  // 방 이름
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  const obst=[]; for(let k=0;k<N;k++) if(person[k]||fanDir[k]>=0) obst.push([ox+(k%NX+.5)*sc, oy+(((k/NX)|0)+.5)*sc]);
+  for(const r of rooms){ if(r.n<25) continue;
+    const val=view==='temp'?r.tem.toFixed(1)+'°':view==='wind'?r.ach.toFixed(1)+'회/h':Math.round(r.co2)+'';
+    ctx.font='600 12px "Pretendard Variable",sans-serif'; const w=Math.max(ctx.measureText(val).width,ctx.measureText('방 '+r.id).width)+14;
+    let X=ox+r.cx*sc, Y=oy+r.cy*sc; const pad=Math.max(8,sc*1.3);
+    for(const [dx,dy] of [[0,0],[0,-46],[0,46],[-w-10,0],[w+10,0],[0,-80],[0,80]]){
+      const x=X+dx, y=Y+dy, rr=region[Math.floor((y-oy)/sc)*NX+Math.floor((x-ox)/sc)];
+      if(rr===r.id && !obst.some(([a,b])=>Math.abs(a-x)<w/2+pad&&Math.abs(b-y)<17+pad)){X=x;Y=y;break;} }
+    ctx.fillStyle='rgba(255,255,255,.86)'; roundRect(X-w/2,Y-17,w,34,8); ctx.fill();
+    ctx.fillStyle='#6b7480'; ctx.font='500 10px "Pretendard Variable",sans-serif'; ctx.fillText('방 '+r.id,X,Y-7);
+    ctx.fillStyle='#1d2228'; ctx.font='700 12px "Pretendard Variable",sans-serif'; ctx.fillText(val,X,Y+7); }
+  // 환풍기
+  for(let k=0;k<N;k++){ if(fanDir[k]<0) continue; const i=k%NX,j=(k/NX)|0, X=ox+(i+.5)*sc, Y=oy+(j+.5)*sc, R=Math.max(6,sc*1.1);
+    ctx.fillStyle=!fanOn[k]?'#9aa3ad':fanBlock[k]?'#e9a23b':'#1f9d63'; ctx.beginPath(); ctx.arc(X,Y,R,0,7); ctx.fill();
+    const a=[0,Math.PI/2,Math.PI,-Math.PI/2][fanDir[k]]; ctx.save(); ctx.translate(X,Y); ctx.rotate(a);
+    ctx.strokeStyle='#fff'; ctx.lineWidth=1.8; ctx.beginPath(); ctx.moveTo(-R*.55,0); ctx.lineTo(R*.55,0); ctx.moveTo(R*.15,-R*.4); ctx.lineTo(R*.55,0); ctx.lineTo(R*.15,R*.4); ctx.stroke(); ctx.restore(); }
+  // 사람
+  for(const k of people){ const X=ox+(k%NX+.5)*sc, Y=oy+(((k/NX)|0)+.5)*sc, R=Math.max(5,sc*1.15);
+    ctx.fillStyle='#1d2228'; ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(X,Y,R,0,7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(X,Y-R*.22,R*.3,0,7); ctx.fill(); ctx.beginPath(); ctx.arc(X,Y+R*.62,R*.5,Math.PI,0); ctx.fill(); }
+  // 바람 방향 표시 (왼쪽 아래)
+  if(S.windSpeed>0){ const d=DIRS[S.windDir], nn=Math.hypot(d[0],d[1]); const X=ox+NX*sc-34, Y=oy+28;
+    ctx.save(); ctx.translate(X,Y); ctx.rotate(Math.atan2(d[1]/nn,d[0]/nn)); ctx.strokeStyle='#2b2f36'; ctx.lineWidth=2.2;
+    ctx.beginPath(); ctx.moveTo(-14,0); ctx.lineTo(14,0); ctx.moveTo(6,-7); ctx.lineTo(14,0); ctx.lineTo(6,7); ctx.stroke(); ctx.restore();
+    ctx.fillStyle='#2b2f36'; ctx.font='600 11px "Pretendard Variable",sans-serif'; ctx.fillText(S.windSpeed+' m/s',X,Y+22); }
+  // 축척
+  ctx.fillStyle='#6b7480'; ctx.fillRect(ox+10,oy+NY*sc-14,5*sc,2); ctx.font='500 10px "Pretendard Variable",sans-serif'; ctx.textAlign='left'; ctx.fillText('1 m',ox+14+5*sc,oy+NY*sc-13);
+  // 미리보기
+  if(drag&&drag.preview){ ctx.fillStyle='rgba(47,111,223,.45)'; for(const k of drag.preview){ctx.fillRect(ox+(k%NX)*sc,oy+((k/NX)|0)*sc,sc,sc)} }
+  else if(hover>=0&&(tool==='eraser')){ ctx.strokeStyle='rgba(207,63,50,.8)'; ctx.lineWidth=1.5; ctx.strokeRect(ox+((hover%NX)-1)*sc,oy+(((hover/NX)|0)-1)*sc,3*sc,3*sc); }
+  else if(hover>=0&&tool!=='hand'){ ctx.strokeStyle='rgba(47,111,223,.8)'; ctx.lineWidth=1.5; ctx.strokeRect(ox+(hover%NX)*sc,oy+((hover/NX)|0)*sc,sc,sc); }
+}
+function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+
+function drawLegend(){
+  const L=LUT[view]; const g=L.stops.map(([val,c])=>`${c} ${((val-L.lo)/(L.hi-L.lo)*100).toFixed(1)}%`).join(',');
+  const names={co2:'CO₂',temp:'기온',wind:'바람'};
+  const lab=view==='co2'?[400,1000,2000,3000]:view==='temp'?[-10,0,10,20,35]:[0,1,2,4];
+  document.getElementById('legend').innerHTML=`${names[view]} (${UNIT[view]})<div class="lb" style="background:linear-gradient(90deg,${g})"></div><div class="ln">${lab.map(x=>`<span>${x}</span>`).join('')}</div>`;
+}
+
+/* ───────── 그래프 ───────── */
+const gr=document.getElementById('gr'), gctx=gr.getContext('2d');
+const RC=['#e4572e','#3d7fc4','#2a9d8f','#9c6ade','#e9a23b','#5c6b7a','#d1495b','#4f772d'];
+const rcol=id=>RC[(id-1)%RC.length];
+function drawGraph(){
+  const r=gr.getBoundingClientRect(), W=r.width, Hh=r.height, d=window.devicePixelRatio||1;
+  if(gr.width!==Math.round(W*d)){gr.width=Math.round(W*d);gr.height=Math.round(Hh*d)}
+  gctx.setTransform(d,0,0,d,0,0); gctx.clearRect(0,0,W,Hh);
+  const pl=34,pr=8,pt=6,pb=18, iw=W-pl-pr, ih=Hh-pt-pb;
+  let mx=1200; for(const id in hist.s) for(const x of hist.s[id]) if(x!=null&&x>mx) mx=x;
+  mx=Math.ceil(mx/200)*200; const lo=400, tmax=Math.max(60,hist.t.length?hist.t[hist.t.length-1]:60);
+  const X=t=>pl+t/tmax*iw, Y=c=>pt+ih-(c-lo)/(mx-lo)*ih;
+  gctx.font='10px "Pretendard Variable",sans-serif'; gctx.fillStyle='#8b939d'; gctx.textAlign='right'; gctx.textBaseline='middle';
+  gctx.strokeStyle='#eceef1'; gctx.lineWidth=1;
+  const stepc=mx-lo>2000?1000:mx-lo>1000?400:200;
+  for(let c=lo;c<=mx;c+=stepc){gctx.beginPath();gctx.moveTo(pl,Y(c));gctx.lineTo(W-pr,Y(c));gctx.stroke();gctx.fillText(c,pl-5,Y(c))}
+  gctx.setLineDash([4,3]); gctx.strokeStyle='#e9a23b'; gctx.beginPath(); gctx.moveTo(pl,Y(1000)); gctx.lineTo(W-pr,Y(1000)); gctx.stroke(); gctx.setLineDash([]);
+  gctx.textAlign='left'; gctx.textBaseline='top'; gctx.fillText('0',pl,Hh-pb+4); gctx.textAlign='right'; gctx.fillText(fmtT(tmax),W-pr,Hh-pb+4);
+  for(const id in hist.s){ const a=hist.s[id]; if(!rooms[id-1]||rooms[id-1].n<25) continue; gctx.strokeStyle=rcol(+id); gctx.lineWidth=(typeof sel==='number'&&sel!==+id)?1:2; gctx.beginPath(); let st=false;
+    for(let n=0;n<a.length;n++){ if(a[n]==null){st=false;continue} const x=X(hist.t[n]), y=Y(a[n]); if(!st){gctx.moveTo(x,y);st=true}else gctx.lineTo(x,y); }
+    gctx.stroke(); }
+}
+function fmtT(t){ t=Math.floor(t); const h=Math.floor(t/3600), m=Math.floor(t%3600/60), s=t%60; return h?`${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`:`${m}:${String(s).padStart(2,'0')}`; }
+
+/* ───────── 오른쪽 패널 ───────── */
+let sel='out', listSig='';
+const listEl=document.getElementById('list'), detEl=document.getElementById('detail');
+function shownRooms(){ return rooms.filter(r=>r.n>=25); }
+function renderList(){
+  const rs=shownRooms(); listSig=rs.map(r=>r.id).join(',');
+  if(typeof sel==='number'&&!rs.find(r=>r.id===sel)) sel='out';
+  let h=`<button class="row${sel==='out'?' on':''}" data-s="out"><span class="dot" style="background:#9aa3ad"></span><span class="nm">외부</span><span class="val" id="v-out"></span></button>`;
+  h+=`<button class="row${sel==='in'?' on':''}" data-s="in"><span class="dot" style="background:#1d2228"></span><span class="nm">실내</span><span class="val" id="v-in"></span></button>`;
+  for(const r of rs) h+=`<button class="row${sel===r.id?' on':''}" data-s="${r.id}"><span class="dot" style="background:${rcol(r.id)}"></span><span class="nm">방 ${r.id}</span><span class="val" id="v-${r.id}"></span></button>`;
+  listEl.innerHTML=h; updateValues();
+}
+listEl.addEventListener('click',e=>{ const b=e.target.closest('.row'); if(!b) return; const s=b.dataset.s; sel=s==='out'||s==='in'?s:+s; renderList(); renderDetail(); draw(); drawGraph(); });
+function updateValues(){
+  const vo=document.getElementById('v-out'); if(vo) vo.textContent=`${S.tOut}° · ${S.windSpeed} m/s ${S.windSpeed?ARROWS[S.windDir]:''}`;
+  const vi=document.getElementById('v-in'); if(vi) vi.textContent=`${S.tIn}° · ${S.cIn}`;
+  for(const r of shownRooms()){ const el=document.getElementById('v-'+r.id); if(el) el.textContent=`${Math.round(r.co2)} ppm`; }
+  if(typeof sel==='number'){ const r=rooms[sel-1]; if(!r) return; const q=id=>document.getElementById(id);
+    if(q('d-co2')){ q('d-co2').textContent=Math.round(r.co2); q('d-co2').style.color=r.co2>1000?'#cf3f32':'#1d2228'; q('d-tem').textContent=r.tem.toFixed(1)+' °C'; q('d-ach').textContent=r.ach.toFixed(1)+' 회/h'; } }
+}
+function stepper(label,get,set,opt){
+  const el=document.createElement('div'); el.className='field';
+  el.innerHTML=`<span>${label}</span><div class="step"><button>−</button><b></b><button>＋</button></div>`;
+  const b=el.querySelector('b'), [m,pl]=el.querySelectorAll('button');
+  const show=()=>b.textContent=(opt.fmt?opt.fmt(get()):get())+(opt.unit?' '+opt.unit:'');
+  const go=dir=>{ let x;
+    if(opt.list){ const L=opt.list; let i=L.indexOf(get()); i=Math.max(0,Math.min(L.length-1,i+dir)); x=L[i]; }
+    else x=Math.round(Math.max(opt.min,Math.min(opt.max,get()+dir*opt.step))*100)/100;
+    set(x); show(); changed(opt.reset); };
+  hold(m,()=>go(-1)); hold(pl,()=>go(1)); show(); return el;
+}
+function hold(btn,fn){ let t1,t2; const stop=()=>{clearTimeout(t1);clearInterval(t2)};
+  btn.addEventListener('pointerdown',e=>{e.preventDefault();fn();t1=setTimeout(()=>{t2=setInterval(fn,70)},380)});
+  btn.addEventListener('pointerup',stop); btn.addEventListener('pointerleave',stop); }
+function toggle(label,get,set){ const el=document.createElement('div'); el.className='field';
+  el.innerHTML=`<span>${label}</span><button class="sw"></button>`; const b=el.querySelector('.sw'); b.classList.toggle('on',get());
+  b.onclick=()=>{set(!get());b.classList.toggle('on',get());changed(false)}; return el; }
+function changed(reset){ if(reset&&simT===0) resetSim(); else if(reset) {} save(); updateValues(); draw(); }
+function renderDetail(){
+  detEl.innerHTML='';
+  if(sel==='out'){
+    detEl.append(stepper('바람',()=>S.windSpeed,x=>S.windSpeed=x,{min:0,max:10,step:0.5,unit:'m/s'}));
+    const f=document.createElement('div'); f.className='field'; f.innerHTML='<span>방향</span>';
+    const cp=document.createElement('div'); cp.className='compass';
+    for(const di of [7,0,1,6,-1,2,5,4,3]){ const b=document.createElement('button');
+      if(di<0){b.style.visibility='hidden'} else { b.textContent=ARROWS[di]; b.classList.toggle('on',S.windDir===di);
+        b.onclick=()=>{S.windDir=di; cp.querySelectorAll('button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); changed(true);} }
+      cp.append(b); }
+    f.append(cp); detEl.append(f);
+    detEl.append(stepper('기온',()=>S.tOut,x=>S.tOut=x,{min:-20,max:40,step:1,unit:'°C',reset:true}));
+    detEl.append(stepper('CO₂',()=>S.cOut,x=>S.cOut=x,{min:380,max:1000,step:10,unit:'ppm',reset:true}));
+  } else if(sel==='in'){
+    detEl.append(stepper('처음 CO₂',()=>S.cIn,x=>S.cIn=x,{min:400,max:5000,step:100,unit:'ppm',reset:true}));
+    detEl.append(stepper('처음 기온',()=>S.tIn,x=>S.tIn=x,{min:-10,max:35,step:1,unit:'°C',reset:true}));
+    detEl.append(toggle('난방',()=>S.heat,x=>S.heat=x));
+    detEl.append(stepper('천장 높이',()=>S.ceil,x=>S.ceil=x,{min:2,max:4,step:0.1,unit:'m',fmt:x=>x.toFixed(1)}));
+    detEl.append(stepper('환풍기',()=>S.fanQ,x=>S.fanQ=x,{list:FANQ,unit:'m³/h'}));
+  } else {
+    const r=rooms[sel-1]; if(!r) return;
+    const area=r.n*H*H;
+    detEl.innerHTML=`<div class="big"><b id="d-co2">0</b><span>ppm CO₂</span></div>
+      <div class="kv"><div><small>기온</small><b id="d-tem"></b></div><div><small>환기 횟수</small><b id="d-ach"></b></div>
+      <div><small>넓이</small><b>${area.toFixed(1)} m²</b></div><div><small>사람</small><b>${r.people}명</b></div></div>`;
+    updateValues();
+  }
+}
+
+/* ───────── 도구 ───────── */
+const TOOLS=[
+  ['hand','열고 닫기','<path d="M7 11V6a1.5 1.5 0 0 1 3 0v4M10 10V4.5a1.5 1.5 0 0 1 3 0V10M13 10V5.5a1.5 1.5 0 0 1 3 0V11M16 11V8a1.5 1.5 0 0 1 3 0v6a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-3l-2.5-4.2a1.5 1.5 0 0 1 2.6-1.5L7 14"/>'],
+  ['room','방','<rect x="4" y="5" width="16" height="14" rx="1"/>'],
+  ['wall','벽','<path d="M4 18L20 6"/>'],
+  ['win','창문','<rect x="4" y="9" width="16" height="6" rx="1"/><path d="M12 9v6"/>'],
+  ['door','문','<path d="M5 19h14M8 19V5h8v14"/><circle cx="14" cy="12" r=".6"/>'],
+  ['fan','환풍기','<circle cx="12" cy="12" r="8"/><path d="M8 12h8M13 9l3 3-3 3"/>'],
+  ['person','사람','<circle cx="12" cy="8" r="3.2"/><path d="M5.5 20a6.5 6.5 0 0 1 13 0"/>'],
+  ['eraser','지우개','<path d="M8 20h12M5.5 14.5l8-8a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L12 18H8.5z"/>']
+];
+let tool='hand';
+const toolsEl=document.getElementById('tools');
+toolsEl.innerHTML=TOOLS.map(([id,n,ic],i)=>`<button class="tool${id===tool?' on':''}" data-t="${id}" title="${n} (${i+1})"><svg viewBox="0 0 24 24">${ic}</svg>${n}</button>`).join('');
+toolsEl.addEventListener('click',e=>{const b=e.target.closest('.tool'); if(b) setTool(b.dataset.t)});
+function setTool(t){ tool=t; toolsEl.querySelectorAll('.tool').forEach(b=>b.classList.toggle('on',b.dataset.t===t)); cv.style.cursor=t==='hand'?'pointer':'crosshair'; draw(); }
+
+/* ───────── 편집 ───────── */
+const undoStack=[];
+function snap(){ undoStack.push({type:type.slice(),open:open.slice(),fanDir:fanDir.slice(),fanOn:fanOn.slice(),person:person.slice()}); if(undoStack.length>60) undoStack.shift(); }
+function undo(){ const s=undoStack.pop(); if(!s) return; ({type,open,fanDir,fanOn,person}=s); afterEdit(); }
+function afterEdit(){ const nRooms=rooms.length; rebuild(); if(simT===0||rooms.length!==nRooms) { if(simT===0) resetSim(); }
+  for(let n=0;n<PN;n++){const k=(py[n]|0)*NX+(px[n]|0); if(solid[k]) spawn(n)}
+  measure(); const sig=shownRooms().map(r=>r.id).join(','); if(sig!==listSig) renderList(); if(typeof sel==='number') renderDetail(); save(); draw(); }
+function setCell(k,t){
+  if(t===AIR){ type[k]=AIR; open[k]=0; fanDir[k]=-1; fanOn[k]=0; person[k]=0; return; }
+  type[k]=t; open[k]=(t===WIN||t===DOOR)?1:0; person[k]=0;
+  if(t!==WALL){fanDir[k]=-1;fanOn[k]=0}
+}
+function lineCells(a,b){
+  let x0=a%NX,y0=(a/NX)|0,x1=b%NX,y1=(b/NX)|0; const dx=Math.abs(x1-x0), dy=Math.abs(y1-y0);
+  if(dx>dy*2.4) y1=y0; else if(dy>dx*2.4) x1=x0;
+  const out=[]; let ddx=Math.abs(x1-x0), ddy=-Math.abs(y1-y0), sx=x0<x1?1:-1, sy=y0<y1?1:-1, err=ddx+ddy;
+  for(;;){ out.push(y0*NX+x0); if(x0===x1&&y0===y1)break; const e2=2*err; if(e2>=ddy){err+=ddy;x0+=sx} if(e2<=ddx){err+=ddx;y0+=sy} }
+  return out;
+}
+function rectCells(a,b){
+  const x0=Math.min(a%NX,b%NX),x1=Math.max(a%NX,b%NX),y0=Math.min((a/NX)|0,(b/NX)|0),y1=Math.max((a/NX)|0,(b/NX)|0); const out=[];
+  for(let x=x0;x<=x1;x++){out.push(y0*NX+x); if(y1!==y0) out.push(y1*NX+x)}
+  for(let y=y0+1;y<y1;y++){out.push(y*NX+x0); if(x1!==x0) out.push(y*NX+x1)}
+  return out;
+}
+function snapToWall(cells){ // 창·문은 가까운 벽 위로
+  if(cells.length<1) return cells;
+  const xs=cells.map(k=>k%NX), ys=cells.map(k=>(k/NX)|0), hz=ys.every(y=>y===ys[0]), vt=xs.every(x=>x===xs[0]);
+  const onW=k=>type[k]===WALL||type[k]===WIN||type[k]===DOOR;
+  if(!hz&&!vt){ const f=cells.filter(onW); return f.length?f:cells; }
+  let best=null,bc=0;
+  const offs=cells.length===1?[[0,0],[0,-1],[0,1],[-1,0],[1,0],[0,-2],[0,2],[-2,0],[2,0]]:(hz?[0,-1,1,-2,2].map(d=>[0,d]):[0,-1,1,-2,2].map(d=>[d,0]));
+  for(const [dx,dy] of offs){ const sh=[]; let c=0;
+    for(let m=0;m<cells.length;m++){ const x=xs[m]+dx,y=ys[m]+dy; if(x<0||y<0||x>=NX||y>=NY) continue; const k=y*NX+x; if(onW(k)){c++;sh.push(k)} }
+    if(c>bc){bc=c;best=sh} }
+  return best||cells;
+}
+function eraseAt(k){ const i=k%NX,j=(k/NX)|0; for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const ii=i+di,jj=j+dj; if(ii>=0&&jj>=0&&ii<NX&&jj<NY) setCell(jj*NX+ii,AIR)} }
+function toggleGroup(k){
+  const t=type[k], to=open[k]?0:1, q=[k], seen=new Set([k]);
+  while(q.length){ const c=q.pop(); open[c]=to; const i=c%NX,j=(c/NX)|0;
+    for(const n of [i>0?c-1:-1,i<NX-1?c+1:-1,j>0?c-NX:-1,j<NY-1?c+NX:-1]) if(n>=0&&!seen.has(n)&&type[n]===t){seen.add(n);q.push(n)} }
+}
+function autoFanDir(k){
+  const i=k%NX,j=(k/NX)|0; const nb=[[1,0,0],[0,1,1],[-1,0,2],[0,-1,3]];
+  if(type[k]===WALL){ for(const [di,dj,d] of nb){ const ii=i+di,jj=j+dj; if(ii<0||jj<0||ii>=NX||jj>=NY) return d; if(region[jj*NX+ii]===0) return d; } }
+  return 0;
+}
+
+let drag=null, hover=-1;
+function cellAt(e){ const r=cv.getBoundingClientRect(); const i=Math.floor((e.clientX-r.left-ox)/sc), j=Math.floor((e.clientY-r.top-oy)/sc);
+  return (i<0||j<0||i>=NX||j>=NY)?-1:j*NX+i; }
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointerdown',e=>{
+  const k=cellAt(e); if(k<0) return; cv.setPointerCapture(e.pointerId);
+  const t=e.button===2?'eraser':tool;
+  if(t==='hand'){
+    if((type[k]===WIN||type[k]===DOOR)){ snap(); toggleGroup(k); afterEdit(); return; }
+    const near=findNear(k,f=>fanDir[f]>=0); if(near>=0){ snap(); fanOn[near]^=1; afterEdit(); return; }
+    const nearO=findNear(k,f=>type[f]===WIN||type[f]===DOOR); if(nearO>=0){ snap(); toggleGroup(nearO); afterEdit(); return; }
+    if(region[k]>0&&rooms[region[k]-1].n>=25){ sel=region[k]; renderList(); renderDetail(); draw(); drawGraph(); }
+    return;
+  }
+  if(t==='person'){ if(type[k]!==AIR) return; snap(); const near=findNear(k,f=>person[f]===1);
+    if(near>=0) person[near]=0; else person[k]=1; afterEdit(); return; }
+  if(t==='fan'){ if(type[k]!==AIR&&type[k]!==WALL) return; snap(); const near=findNear(k,f=>fanDir[f]>=0);
+    if(near>=0) fanDir[near]=(fanDir[near]+1)%4; else { fanDir[k]=autoFanDir(k); fanOn[k]=1; } afterEdit(); return; }
+  if(t==='eraser'){ snap(); eraseAt(k); drag={t,last:k}; afterEdit(); return; }
+  drag={t,start:k,preview:(t==='win'||t==='door')?snapToWall([k]):[k]}; draw();
+});
+function findNear(k,pred){ const i=k%NX,j=(k/NX)|0; if(pred(k)) return k;
+  for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const ii=i+di,jj=j+dj; if(ii<0||jj<0||ii>=NX||jj>=NY)continue; const n=jj*NX+ii; if(pred(n)) return n} return -1; }
+cv.addEventListener('pointermove',e=>{
+  const k=cellAt(e); hover=k;
+  if(drag&&k>=0){
+    if(drag.t==='eraser'){ for(const c of lineCells(drag.last,k)) eraseAt(c); drag.last=k; afterEdit(); return; }
+    drag.preview=drag.t==='room'?rectCells(drag.start,k):(drag.t==='win'||drag.t==='door')?snapToWall(lineCells(drag.start,k)):lineCells(drag.start,k);
+  }
+  if(!running) draw();
+});
+cv.addEventListener('pointerleave',()=>{hover=-1; if(!running) draw()});
+window.addEventListener('pointerup',()=>{
+  if(!drag) return; const d=drag; drag=null;
+  if(d.preview){ snap(); const T={room:WALL,wall:WALL,win:WIN,door:DOOR}[d.t];
+    for(const k of d.preview) setCell(k,T); afterEdit(); }
+});
+
+/* ───────── 저장 ───────── */
+function save(){ try{
+  const enc=a=>Array.from(a,x=>String.fromCharCode(48+x+1)).join('');
+  localStorage.setItem(KEY,JSON.stringify({S,type:enc(type),open:enc(open),fan:enc(fanDir),on:enc(fanOn),ps:enc(person)}));
+}catch(e){} }
+function load(){ try{
+  const o=JSON.parse(localStorage.getItem(KEY)); if(!o||o.type.length!==N) return false;
+  const dec=(s,A)=>{for(let k=0;k<N;k++)A[k]=s.charCodeAt(k)-49};
+  dec(o.type,type);dec(o.open,open);dec(o.fan,fanDir);dec(o.on,fanOn);dec(o.ps,person); Object.assign(S,o.S); return true;
+}catch(e){return false} }
+
+function loadExample(){
+  type.fill(0);open.fill(0);fanDir.fill(-1);fanOn.fill(0);person.fill(0);
+  const R=(x0,y0,x1,y1)=>{for(const k of rectCells(y0*NX+x0,y1*NX+x1)) setCell(k,WALL)};
+  const Lh=(x0,x1,y,t)=>{for(let x=x0;x<=x1;x++) setCell(y*NX+x,t)}, Lv=(x,y0,y1,t)=>{for(let y=y0;y<=y1;y++) setCell(y*NX+x,t)};
+  R(45,30,105,70); Lv(75,30,70,WALL); Lh(75,105,50,WALL);
+  Lv(45,40,47,WIN); Lv(45,52,55,WIN);           // 왼쪽 방: 서쪽 창 둘
+  Lv(105,57,64,WIN);                            // 오른쪽 아래 방: 동쪽 창
+  Lh(86,95,30,WIN);                             // 오른쪽 위 방: 북쪽 창
+  Lv(75,58,62,DOOR); Lh(80,84,50,DOOR);         // 안쪽 문
+  Lh(55,59,70,DOOR);                            // 현관
+  for(const x of [55,56,57,58,59]) open[70*NX+x]=0;
+  for(let y=57;y<=64;y++) open[y*NX+105]=0;     // 동쪽 창은 닫힌 채로 시작
+  person[42*NX+58]=1; person[56*NX+64]=1; person[40*NX+92]=1;
+  fanDir[48*NX+105]=0; fanOn[48*NX+105]=0;      // 꺼진 환풍기
+}
+
+/* ───────── 하단 막대 ───────── */
+const PLAY='<svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg>', PAUSE='<svg viewBox="0 0 24 24"><rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/></svg>';
+const playEl=document.getElementById('play');
+function setRun(r){ running=r; playEl.innerHTML=r?PAUSE:PLAY; if(r){last=performance.now(); requestAnimationFrame(loop)} }
+playEl.onclick=()=>setRun(!running);
+document.getElementById('rewind').onclick=()=>{ resetSim(); updateValues(); draw(); drawGraph(); document.getElementById('clock').textContent='0:00'; };
+function seg(id,items,get,set){ const el=document.getElementById(id);
+  el.innerHTML=items.map(([v,l])=>`<button data-v="${v}">${l}</button>`).join('');
+  const paint=()=>el.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v==String(get())));
+  el.onclick=e=>{const b=e.target.closest('button'); if(!b) return; set(b.dataset.v); paint();}; paint(); }
+seg('speed',[[1,'1×'],[10,'10×'],[60,'60×'],[0,'최대']],()=>speed,v=>speed=+v);
+seg('view',[['co2','CO₂'],['temp','온도'],['wind','바람']],()=>view,v=>{view=v;drawLegend();draw()});
+document.getElementById('undo').onclick=undo;
+document.getElementById('ex').onclick=()=>{ snap(); loadExample(); rebuild(); resetSim(); renderList(); renderDetail(); save(); draw(); drawGraph(); document.getElementById('clock').textContent='0:00'; };
+document.getElementById('clr').onclick=()=>{ snap(); type.fill(0);open.fill(0);fanDir.fill(-1);fanOn.fill(0);person.fill(0); rebuild(); resetSim(); renderList(); renderDetail(); save(); draw(); drawGraph(); };
+window.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT') return;
+  if(e.code==='Space'){e.preventDefault();setRun(!running)}
+  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo()}
+  else if(/^[1-8]$/.test(e.key)) setTool(TOOLS[+e.key-1][0]);
+});
+
+/* ───────── 루프 ───────── */
+let last=0, uiTick=0, budget=24;
+function loop(now){
+  if(!running) return;
+  const fdt=Math.max(0,Math.min(0.05,(now-last)/1000)); last=Math.max(last,now);
+  const t0=performance.now();
+  if(speed===0){ if(fdt>0) while(performance.now()-t0<34) step(0.4); }
+  else { const want=speed*fdt, steps=Math.ceil(want/0.4);
+  if(steps>0){ const dt=want/steps; for(let s=0;s<steps;s++){ step(dt); if(performance.now()-t0>budget) break; } } }
+  measure(); record(); moveParticles(0.05);
+  draw();
+  if(now-uiTick>250){ uiTick=now; updateValues(); drawGraph(); document.getElementById('clock').textContent=fmtT(simT); }
+  requestAnimationFrame(loop);
+}
+
+/* ───────── 시작 ───────── */
+if(!load()) loadExample();
+rebuild(); resetSim(); fit(); setTool('hand'); setRun(false); renderList(); renderDetail(); drawLegend(); draw(); drawGraph();
+window.__vs={step,get rooms(){return rooms},get simT(){return simT},S,resetSim,measure,openings:()=>openings,setRun};
+</script>
+</body>
+</html>
